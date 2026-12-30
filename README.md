@@ -1,7 +1,6 @@
 # H.E.D.Z. on Linux
 
-Play **H.E.D.Z.** (Hasbro Interactive / VIS, 1998) on Linux with Wine and D7VK,
-using your own copy of the game CD. This repository has no game files: you need 
+Play **H.E.D.Z.** (Hasbro Interactive / VIS, 1998) on Linux with Wine and D7VK. This repository has no game files: you need 
 the original CD or an image of it.
 
 ## What you need
