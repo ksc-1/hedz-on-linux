@@ -1,0 +1,105 @@
+# H.E.D.Z. on Linux
+
+Play **H.E.D.Z.** (Hasbro Interactive / VIS, 1998) on Linux with Wine and D7VK,
+using your own copy of the game CD. Heads on the characters, HUD, level music and
+leaving a level all work. This repository has no game files: you need the original CD
+or an image of it.
+
+## What you need
+
+| | Version | Why |
+|---|---|---|
+| **Wine** | **11.20 or newer** | 11.20 is the first Wine that keeps the game's system-memory depth buffers current; on older Wine the characters have no heads. |
+| **D7VK** | **2.4 or newer** ([release page](https://github.com/WinterSnowfall/d7vk/releases/tag/v2.4)) | Direct3D on Vulkan for this game. 2.4 fixes the crash in a level / at level quit (a viewport released while still in use). |
+| **The game CD** | English 1998 release | Mounted as a disc or as an image. The installer copies the game from it; the game checks for it and plays the level music from it. |
+| A GPU with Vulkan | | D7VK runs the 3D through Vulkan. |
+| `python3`, `file`, `findmnt` | | Used by the scripts; present on most distributions. |
+
+Your `HEDZ.EXE` must be the known one (SHA-256
+`1a3034530112d5af9475416d698c52c45ebfa008a4ea3f681fb300932b8fcf7c`); the patcher checks it
+and refuses any other version, without changing anything.
+
+## Steps
+
+1. **Install Wine 11.20 or newer.** Wine development releases come from
+   [WineHQ's packages](https://gitlab.winehq.org/wine/wine/-/wikis/Download) (`winehq-devel`)
+   or your distribution. Check with `wine --version`.
+
+2. **Get D7VK 2.4 or newer.** Download `d7vk-v2.x.zip` from its
+   [release page](https://github.com/WinterSnowfall/d7vk/releases/tag/v2.5) and unpack it.
+   You need `d7vk-v2.x/x32/ddraw.dll`.
+
+3. **Mount the game CD.** A disc is usually mounted by your desktop. 
+
+    For an image, attach it, then mount the device it prints (`/dev/loop0` here):
+
+    ```bash
+    udisksctl loop-setup -r -f hedz.iso
+    udisksctl mount -b /dev/loop0
+    ```
+
+    The second command prints where it is mounted, usually `/media/$USER/HEDZ` or
+    `/run/media/$USER/HEDZ`. Use that path below. If it says the device is already
+    mounted, your desktop did it for you.
+    
+4. **Install the game into its own Wine prefix:**
+
+   ```bash
+   ./install.sh --cd /media/$USER/HEDZ --d7vk ~/Downloads/d7vk-v2.5/x32/ddraw.dll
+   ```
+
+   It creates `~/.local/share/hedz/prefix` (change with `--prefix DIR`), copies the game,
+   writes `HEDZP.EXE` (see below) and puts D7VK's `ddraw.dll` next to it. 
+   `libEGL warning: egl: failed to create dri2 screen` may appear several times. The install still works.
+   The game's own `SETUP.EXE` is not used: it is a 16-bit program current Wine cannot run.
+
+5. **Play:**
+
+   ```bash
+   ./play.sh
+   ```
+
+   The game runs in a 640x480 window. Keep the CD mounted; if it is mounted somewhere
+   else later, give `./play.sh --cd DIR`. If you installed with `--prefix DIR`, pass the same one 
+   here: `./play.sh --prefix DIR`.
+
+## What the exe patch does
+
+`patch-hedz-exe.py IN OUT` writes a patched **copy**; the original `HEDZ.EXE` is never
+changed. Two changes, both explained in the script:
+
+- **Level music** (1 byte). The game opens each music file on the CD exclusively and then
+  opens the same file a second time to read its markers. Windows 98's CD-ROM driver
+  allowed that; Wine (like modern Windows) refuses the second open, so the music never
+  starts. The patch opens the file without the exclusive flag.
+- **Display check** (31 bytes). The game reads Windows 98's display settings from the
+  registry and refuses to start ("16-bit desktop only") without them. The patch replaces
+  that read with the values the game expects (16-bit, 800x600). The actual screen mode the
+  game uses is unaffected; the same patched file also runs on Windows 98.
+
+## Known limits
+
+- **The CD must be a mounted disc or image.** A plain folder with a copy of the CD's files
+  fails at Start Game with "Please insert the HEDZ CD".
+- **English CD only.** Other language releases are not handled (and their `HEDZ.EXE` may
+  differ, which the patcher would refuse).
+- **NVIDIA (proprietary driver):** `play.sh` switches Wine's OpenGL side to Mesa
+  (software), because NVIDIA's OpenGL under Xwayland cannot show the game's 16-bit
+  menus. The 3D stays on the GPU through Vulkan. `HEDZ_NO_MESA=1 ./play.sh` turns this off.
+- **Window only.** The game always renders at 640x480. Full-screen scaling is up to your
+  desktop (for example a compositor that scales a window); not covered here.
+
+## Tested on
+
+- Wine 12.0-rc3 (WineHQ `winehq-devel`) + D7VK 2.5 + HEDZP.EXE, Debian 13,
+  Sway/Xwayland, NVIDIA RTX 4070.
+
+## Where the fixes came from
+
+- Wine: "ddraw: Fill system memory depth buffers on the CPU." (in Wine 11.20).
+- D7VK 2.4: "Fixed a viewport detachment bug causing null pointer dereferencing, which has
+  fixed crashing in H.E.D.Z." (release notes).
+- The exe patch: this repository.
+
+H.E.D.Z. is a trademark of its owners. This project is not affiliated with them and
+distributes none of the game's files.
