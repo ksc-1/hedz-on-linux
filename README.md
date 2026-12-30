@@ -32,9 +32,16 @@ and refuses any other version.
 3. **Have the game CD ready.** A disc is usually mounted by your desktop, at a path such
    as `/media/$USER/HEDZ` or `/run/media/$USER/HEDZ`. For an image (`.iso`) there is
    nothing to do: the scripts mount it themselves with `--iso`. Put the image
-   somehwere permanent before installing as the script mounts it every play session. 
+   somewhere permanent before installing as the script mounts it every play session. 
 
-4. **Install the game into a  Wine prefix:**
+4. **Install the game into a Wine prefix:**
+
+   Download this repository first:
+
+   ```bash
+   git clone https://github.com/ksc-1/hedz-on-linux
+   cd hedz-on-linux
+   ```
 
    ```bash
    # from an image of the CD
@@ -46,7 +53,7 @@ and refuses any other version.
    It creates `~/.local/share/hedz/prefix` (change with `--prefix DIR`), copies the game,
    writes `HEDZP.EXE` (see below) and puts D7VK's `ddraw.dll` next to it. 
    `libEGL warning: egl: failed to create dri2 screen` may appear several times. The install still works.
-   The `SETUP.EXE` on the HEDZ disk is not used: it is a 16-bit program newer Wine versions won't run. .
+   The `SETUP.EXE` on the HEDZ disk is not used: it is a 16-bit program newer Wine versions won't run.
 
 5. **Play:**
 
