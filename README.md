@@ -1,9 +1,8 @@
 # H.E.D.Z. on Linux
 
 Play **H.E.D.Z.** (Hasbro Interactive / VIS, 1998) on Linux with Wine and D7VK,
-using your own copy of the game CD. Heads on the characters, HUD, level music and
-leaving a level all work. This repository has no game files: you need the original CD
-or an image of it.
+using your own copy of the game CD. This repository has no game files: you need 
+the original CD or an image of it.
 
 ## What you need
 
@@ -14,10 +13,11 @@ or an image of it.
 | **The game CD** | English 1998 release | Mounted as a disc or as an image. The installer copies the game from it; the game checks for it and plays the level music from it. |
 | A GPU with Vulkan | | D7VK runs the 3D through Vulkan. |
 | `python3`, `file`, `findmnt` | | Used by the scripts; present on most distributions. |
+| `udisksctl` (package `udisks2`) | | Only for a CD image: the scripts use it to mount the image without root. |
 
 Your `HEDZ.EXE` must be the known one (SHA-256
 `1a3034530112d5af9475416d698c52c45ebfa008a4ea3f681fb300932b8fcf7c`); the patcher checks it
-and refuses any other version, without changing anything.
+and refuses any other version.
 
 ## Steps
 
@@ -27,31 +27,26 @@ and refuses any other version, without changing anything.
 
 2. **Get D7VK 2.4 or newer.** Download `d7vk-v2.x.zip` from its
    [release page](https://github.com/WinterSnowfall/d7vk/releases/tag/v2.5) and unpack it.
-   You need `d7vk-v2.x/x32/ddraw.dll`.
+   You need `d7vk-v2.x/x32/ddraw.dll`. Only the initial installation needs the file. 
 
-3. **Mount the game CD.** A disc is usually mounted by your desktop. 
+3. **Have the game CD ready.** A disc is usually mounted by your desktop, at a path such
+   as `/media/$USER/HEDZ` or `/run/media/$USER/HEDZ`. For an image (`.iso`) there is
+   nothing to do: the scripts mount it themselves with `--iso`. Put the image
+   somehwere permanent before installing as the script mounts it every play session. 
 
-    For an image, attach it, then mount the device it prints (`/dev/loop0` here):
-
-    ```bash
-    udisksctl loop-setup -r -f hedz.iso
-    udisksctl mount -b /dev/loop0
-    ```
-
-    The second command prints where it is mounted, usually `/media/$USER/HEDZ` or
-    `/run/media/$USER/HEDZ`. Use that path below. If it says the device is already
-    mounted, your desktop did it for you.
-    
-4. **Install the game into its own Wine prefix:**
+4. **Install the game into a  Wine prefix:**
 
    ```bash
+   # from an image of the CD
+   ./install.sh --iso ~/hedz.iso --d7vk ~/Downloads/d7vk-v2.5/x32/ddraw.dll
+   # or from a mounted disc
    ./install.sh --cd /media/$USER/HEDZ --d7vk ~/Downloads/d7vk-v2.5/x32/ddraw.dll
    ```
 
    It creates `~/.local/share/hedz/prefix` (change with `--prefix DIR`), copies the game,
    writes `HEDZP.EXE` (see below) and puts D7VK's `ddraw.dll` next to it. 
    `libEGL warning: egl: failed to create dri2 screen` may appear several times. The install still works.
-   The game's own `SETUP.EXE` is not used: it is a 16-bit program current Wine cannot run.
+   The `SETUP.EXE` on the HEDZ disk is not used: it is a 16-bit program newer Wine versions won't run. .
 
 5. **Play:**
 
@@ -59,8 +54,11 @@ and refuses any other version, without changing anything.
    ./play.sh
    ```
 
-   The game runs in a 640x480 window. Keep the CD mounted; if it is mounted somewhere
-   else later, give `./play.sh --cd DIR`. If you installed with `--prefix DIR`, pass the same one 
+   The game starts in a 640x480 window. If you installed from an image, `play.sh` mounts it
+   while you play and unmounts it when the game closes (only if it mounted the image in the 
+   first place). If you move the image, give `./play.sh --iso FILE` once; it is remembered. 
+   With a real disk, keep it in the drive; if it is mounted somewhere else
+   later, give `./play.sh --cd DIR`. If you installed with `--prefix DIR`, use the same 
    here: `./play.sh --prefix DIR`.
 
 ## What the exe patch does
@@ -79,15 +77,16 @@ changed. Two changes, both explained in the script:
 
 ## Known limits
 
-- **The CD must be a mounted disc or image.** A plain folder with a copy of the CD's files
+- **The CD must be a mounted disc or image** (`--iso` mounts an image for you). A plain folder with a copy of the CD's files
   fails at Start Game with "Please insert the HEDZ CD".
 - **English CD only.** Other language releases are not handled (and their `HEDZ.EXE` may
   differ, which the patcher would refuse).
 - **NVIDIA (proprietary driver):** `play.sh` switches Wine's OpenGL side to Mesa
   (software), because NVIDIA's OpenGL under Xwayland cannot show the game's 16-bit
   menus. The 3D stays on the GPU through Vulkan. `HEDZ_NO_MESA=1 ./play.sh` turns this off.
-- **Window only.** The game always renders at 640x480. Full-screen scaling is up to your
-  desktop (for example a compositor that scales a window); not covered here.
+- **Runs in a window.** The menus are 640x480; levels use the resolution you pick in the
+  game's first menu. For full screen, a scaler such as
+  [gamescope](https://github.com/ValveSoftware/gamescope) may work (not tested).
 
 ## Tested on
 
